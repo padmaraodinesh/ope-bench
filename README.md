@@ -27,7 +27,7 @@ than guessed.
 ## Install
 
 ```bash
-git clone <this repo> && cd ope-bench
+git clone https://github.com/padmaraodinesh/ope-bench.git && cd ope-bench
 pip install -e . pytest
 ```
 
