@@ -1,9 +1,11 @@
 import numpy as np
 import pandas as pd
 import pytest
+from typer.testing import CliRunner
 
 from ope_bench.benchmark import BenchmarkSettings, run_benchmark
 from ope_bench.bootstrap import bootstrap_deltas, bootstrap_values, percentile_interval, resample_counts
+from ope_bench.cli import app
 from ope_bench.estimators import RatioTerms
 from ope_bench.gate import decide, gated_decision, naive_decision
 from ope_bench.scenarios import get_scenario
@@ -70,3 +72,15 @@ def test_gate_rejects_where_naive_ips_ships_a_worse_policy() -> None:
     ips_row = spot.set_index("estimator").loc["ips"]
     assert ips_row["naive_deploy"] and ips_row["delta"] > 0
     assert not spot.set_index("estimator").loc["clipped-dr", "gated_deploy"]
+
+
+def test_cli_run_prints_table(tmp_path) -> None:
+    out = tmp_path / "rows.csv"
+    res = CliRunner().invoke(
+        app, ["run", "--scenario", "heavy-tail", "--reps", "5", "--n-boot", "30", "--csv", str(out)]
+    )
+    assert res.exit_code == 0, res.output
+    assert "clipped-dr" in res.output and "true gain" in res.output
+    assert len(pd.read_csv(out)) == 5 * 6
+    bad = CliRunner().invoke(app, ["run", "--scenario", "nope"])
+    assert bad.exit_code != 0
